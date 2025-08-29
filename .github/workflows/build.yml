@@ -1,68 +1,40 @@
-name: Build Images
-on:
-  workflow_dispatch:
-  release:
-    types: [published]
-#  push:
-#    branches:
-#      - master
+name: CI
+
+on: [push]
+
 jobs:
-  build-backend:
-    name: Build Backend Image
+
+  backend:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the repo
-        uses: actions/checkout@v4
-      
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+      - uses: actions/checkout@v3   # 1. Скачиваем код
+      - name: installing python
+        uses: actions/setup-python@v4
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-      
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: etoosamoe/eto-backend
+          python-version: '3.11'
+      - name: installing dependencies backend
+        run: |
+          cd backend
+          pip install -r requirements.txt
+          pip install pytest pytest-asyncio
+      - name: backend test
+        run: |
+          cd backend
+          pytest 
 
-      - name: Create .env file
-        run: mv backend/.env.example backend/.env
-      
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: backend
-          push: true
-          tags: etoosamoe/eto-backend:latest
-          labels: ${{ steps.meta.outputs.labels }}
-
-  build-frontend:
-    name: Build Frontend Image
+  frontend:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the repo
-        uses: actions/checkout@v4
-      
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+      - uses: actions/checkout@v3   # 1. Скачиваем код
+      - name: installing Node.js
+        uses: actions/setup-node@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-      
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: etoosamoe/eto-frontend
-
-      - name: Create .env file
-        run: mv frontend/.env.example frontend/.env
-      
-      - name: Build and push Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: frontend
-          push: true
-          tags: etoosamoe/eto-frontend:latest
-          labels: ${{ steps.meta.outputs.labels }}
+          node-version: '18'
+      - name: installing dependencies frontend
+        run: |
+          cd frontend
+          npm ci
+      - name: bilding frontend
+        run: |
+          cd frontend
+          npm run build
